@@ -24,9 +24,16 @@ class AppointmentService {
    *
    * @param {object} request Solicitud: customer, vehicle, start y reason.
    * @returns {Appointment} La cita guardada, con su id.
-   * @throws {BusinessRuleError} 409 si el hueco de 15 minutos ya tiene 2 coches.
+   * @throws {BusinessRuleError} 400 si el cliente o el vehículo no están dados de alta
+   *   (CA2); 409 si el hueco de 15 minutos ya tiene 2 coches.
    */
   book(request = {}) {
+    const customer = this.customers.findById(request.customer);
+    const vehicle = this.vehicles.findById(request.vehicle);
+    if (!customer || !vehicle || vehicle.customer !== customer.id) {
+      throw new BusinessRuleError(400, 'Dar de alta antes al cliente y su vehículo');
+    }
+
     const { result, appointment } = this.appointments.registerIfAdmissible(new Appointment({
       customer: request.customer,
       vehicle: request.vehicle,
