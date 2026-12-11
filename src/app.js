@@ -4,6 +4,9 @@ const { BusinessRuleError } = require('./domain/BusinessRuleError');
 const { GeneralBookingPolicy } = require('./services/GeneralBookingPolicy');
 const { RoomBookingService } = require('./services/RoomBookingService');
 const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
+// HU-03 · Registrar cita.
+const { AppointmentService } = require('./services/AppointmentService');
+const { createAppointmentRoutes } = require('./http/appointmentRoutes');
 
 /**
  * Crea la aplicación Express sin ponerla en marcha.
@@ -28,6 +31,14 @@ function createApp(dependencies = {}) {
     policy: new GeneralBookingPolicy({ clock: dependencies.clock }),
   });
   app.use('/room-bookings', createRoomBookingRoutes(roomBookingService));
+
+  // HU-03 · Registrar cita.
+  const appointmentService = new AppointmentService({
+    customers: dependencies.customers,
+    vehicles: dependencies.vehicles,
+    appointments: dependencies.appointments,
+  });
+  app.use('/appointments', createAppointmentRoutes(appointmentService));
 
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
