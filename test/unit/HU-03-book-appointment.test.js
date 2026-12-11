@@ -81,4 +81,18 @@ describe('HU-03 · Registrar cita (servicio)', () => {
       .toThrow('Dar de alta antes al cliente y su vehículo');
     expect(appointments.findAll()).toHaveLength(0);
   });
+
+    // Entradas inválidas: datos que faltan o imposibles. Se rechazan sin guardar nada.
+  test.each([
+    ['sin fecha', { start: undefined }],
+    ['con una fecha que no es una fecha', { start: 'mañana' }],
+    ['sin motivo', { reason: undefined }],
+    ['con el motivo vacío', { reason: '' }],
+  ])('HU-03 · rechaza una cita %s', (_case, changes) => {
+    const { service, appointments } = setUp();
+
+    expect(() => service.book(appointmentRequest(changes)))
+      .toThrow('Faltan datos de la cita o no son válidos');
+    expect(appointments.findAll()).toHaveLength(0);
+  });
 });

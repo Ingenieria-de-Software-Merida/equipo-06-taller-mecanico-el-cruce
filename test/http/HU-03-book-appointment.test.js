@@ -63,4 +63,20 @@ describe('HU-03 · POST /appointments', () => {
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ reason: 'Dar de alta antes al cliente y su vehículo' });
   });
+
+    test('HU-03 · responde 400 a una cita con una fecha que no es una fecha', async () => {
+    const response = await request(buildApp())
+      .post('/appointments')
+      .send({ ...body, start: 'mañana' });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ reason: 'Faltan datos de la cita o no son válidos' });
+  });
+
+  test('HU-03 · responde 400 a una petición sin cuerpo', async () => {
+    const response = await request(buildApp()).post('/appointments');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ reason: 'Faltan datos de la cita o no son válidos' });
+  });
 });
