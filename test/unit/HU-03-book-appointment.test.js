@@ -68,4 +68,17 @@ describe('HU-03 · Registrar cita (servicio)', () => {
 
     expect(appointment.id).toBe(3);
   });
+
+  // CA2: el cliente y su vehículo deben estar dados de alta antes de guardar la cita.
+  test.each([
+    ['con un cliente que no existe', { customer: 9 }],
+    ['con un vehículo que no existe', { vehicle: 9 }],
+    ['con un vehículo que es de otro cliente', { customer: 2 }],
+  ])('HU-03 CA2 · rechaza una cita %s', (_case, changes) => {
+    const { service, appointments } = setUp();
+
+    expect(() => service.book(appointmentRequest(changes)))
+      .toThrow('Dar de alta antes al cliente y su vehículo');
+    expect(appointments.findAll()).toHaveLength(0);
+  });
 });
