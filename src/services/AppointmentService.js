@@ -24,10 +24,17 @@ class AppointmentService {
    *
    * @param {object} request Solicitud: customer, vehicle, start y reason.
    * @returns {Appointment} La cita guardada, con su id.
-   * @throws {BusinessRuleError} 400 si el cliente o el vehículo no están dados de alta
-   *   (CA2); 409 si el hueco de 15 minutos ya tiene 2 coches.
+   * @throws {BusinessRuleError} 400 si faltan datos o no son válidos, o si el cliente o
+   *   el vehículo no están dados de alta (CA2); 409 si el hueco ya tiene 2 coches.
    */
   book(request = {}) {
+    const validDate = typeof request.start === 'string'
+      && !Number.isNaN(new Date(request.start).getTime());
+    const validReason = typeof request.reason === 'string' && request.reason.trim() !== '';
+    if (!validDate || !validReason) {
+      throw new BusinessRuleError(400, 'Faltan datos de la cita o no son válidos');
+    }
+
     const customer = this.customers.findById(request.customer);
     const vehicle = this.vehicles.findById(request.vehicle);
     if (!customer || !vehicle || vehicle.customer !== customer.id) {
