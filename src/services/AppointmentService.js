@@ -1,4 +1,6 @@
 const { Appointment } = require('../domain/Appointment');
+const { BusinessRuleError } = require('../domain/BusinessRuleError');
+const { RegistrationResult, MAX_CARS_PER_SLOT } = require('../repositories/AppointmentRepository');
 
 /**
  * Casos de uso de las citas. En la HU-03 solo registrar una cita (CU-02).
@@ -22,14 +24,19 @@ class AppointmentService {
    *
    * @param {object} request Solicitud: customer, vehicle, start y reason.
    * @returns {Appointment} La cita guardada, con su id.
+   * @throws {BusinessRuleError} 409 si el hueco de 15 minutos ya tiene 2 coches.
    */
   book(request = {}) {
-    return this.appointments.save(new Appointment({
+    const { result, appointment } = this.appointments.registerIfAdmissible(new Appointment({
       customer: request.customer,
       vehicle: request.vehicle,
       start: request.start,
       reason: request.reason,
     }));
+    if (result !== RegistrationResult.CREATED) {
+      throw new BusinessRuleError(409, `Máximo de ${MAX_CARS_PER_SLOT} coches por hueco`);
+    }
+    return appointment;
   }
 }
 
