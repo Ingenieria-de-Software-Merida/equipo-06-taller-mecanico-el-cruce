@@ -21,6 +21,11 @@ function appointmentRequest(changes = {}) {
   };
 }
 
+// Una cita ya guardada a las 09:00 (primera del hueco 09:00-09:15).
+const CITA_A_LAS_9 = {
+  customer: 1, vehicle: 1, start: '2026-11-18T09:00:00', reason: 'revisión',
+};
+
 describe('HU-03 · Registrar cita (servicio)', () => {
   test('HU-03 CA1 · guarda la cita asociada al cliente y al vehículo', () => {
     const { service, appointments } = setUp();
@@ -31,5 +36,36 @@ describe('HU-03 · Registrar cita (servicio)', () => {
       id: 1, customer: 1, vehicle: 1, start: '2026-11-18T09:00:00', reason: 'ruido al frenar',
     });
     expect(appointments.findAll()).toHaveLength(1);
+  });
+
+  // Regla nueva (corrección del SRS): huecos de 15 minutos, máximo 2 coches por hueco.
+  // Límites: la 1.ª y la 2.ª cita se aceptan, la 3.ª se rechaza.
+  test('HU-03 regla de huecos · acepta la 2.ª cita del mismo hueco', () => {
+    const { service, appointments } = setUp({ initialAppointments: [CITA_A_LAS_9] });
+
+    const appointment = service.book(appointmentRequest({ start: '2026-11-18T09:10:00' }));
+
+    expect(appointment.id).toBe(2);
+    expect(appointments.findAll()).toHaveLength(2);
+  });
+
+  test('HU-03 regla de huecos · rechaza la 3.ª cita del mismo hueco', () => {
+    const { service, appointments } = setUp({
+      initialAppointments: [CITA_A_LAS_9, { ...CITA_A_LAS_9, start: '2026-11-18T09:05:00' }],
+    });
+
+    expect(() => service.book(appointmentRequest({ start: '2026-11-18T09:14:00' })))
+      .toThrow('Máximo de 2 coches por hueco');
+    expect(appointments.findAll()).toHaveLength(2);
+  });
+
+  test('HU-03 regla de huecos · acepta una cita en el hueco siguiente (09:15)', () => {
+    const { service } = setUp({
+      initialAppointments: [CITA_A_LAS_9, { ...CITA_A_LAS_9, start: '2026-11-18T09:05:00' }],
+    });
+
+    const appointment = service.book(appointmentRequest({ start: '2026-11-18T09:15:00' }));
+
+    expect(appointment.id).toBe(3);
   });
 });
