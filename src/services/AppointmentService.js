@@ -52,6 +52,21 @@ class AppointmentService {
     }
     return appointment;
   }
+
+  /**
+   * Consulta una cita guardada (CA1: «puede consultarse después»).
+   *
+   * @param {number} id Identificador de la cita.
+   * @returns {Appointment} La cita.
+   * @throws {BusinessRuleError} 404 si no existe ninguna cita con ese id.
+   */
+  get(id) {
+    const appointment = this.appointments.findById(id);
+    if (!appointment) {
+      throw new BusinessRuleError(404, 'La cita no existe');
+    }
+    return appointment;
+  }
 }
 
 module.exports = { AppointmentService };

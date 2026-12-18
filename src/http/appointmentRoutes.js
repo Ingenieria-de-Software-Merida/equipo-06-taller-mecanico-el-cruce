@@ -16,6 +16,10 @@ function createAppointmentRoutes(service) {
     res.status(201).json(appointment);
   });
 
+  routes.get('/:id', (req, res) => {
+    res.json(service.get(Number(req.params.id)));
+  });
+
   return routes;
 }
 
