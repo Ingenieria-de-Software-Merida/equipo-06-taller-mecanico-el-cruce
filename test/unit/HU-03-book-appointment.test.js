@@ -38,12 +38,37 @@ describe('HU-03 · Registrar cita (servicio)', () => {
     expect(appointments.findAll()).toHaveLength(1);
   });
 
+  // CA1: la cita «puede consultarse después».
+  test('HU-03 CA1 · la cita guardada puede consultarse por su id', () => {
+    const { service } = setUp();
+    const booked = service.book(appointmentRequest());
+
+    expect(service.get(booked.id)).toEqual(booked);
+  });
+
+  test('HU-03 CA1 · consultar una cita que no existe da 404', () => {
+    const { service } = setUp();
+
+    expect(() => service.get(99)).toThrow('La cita no existe');
+  });
+
   // Regla nueva (corrección del SRS): huecos de 15 minutos, máximo 2 coches por hueco.
   // Límites: la 1.ª y la 2.ª cita se aceptan, la 3.ª se rechaza.
   test('HU-03 regla de huecos · acepta la 2.ª cita del mismo hueco', () => {
     const { service, appointments } = setUp({ initialAppointments: [CITA_A_LAS_9] });
 
     const appointment = service.book(appointmentRequest({ start: '2026-11-18T09:10:00' }));
+
+    expect(appointment.id).toBe(2);
+    expect(appointments.findAll()).toHaveLength(2);
+  });
+
+  // Límite del hueco: 09:14 sigue siendo el hueco de las 09:00, así que con 1 cita ya puesta
+  // se acepta (2.ª) y con 2 se rechaza (3.ª, probado en la prueba siguiente).
+  test('HU-03 regla de huecos · acepta a las 09:14 la 2.ª cita del hueco de las 09:00', () => {
+    const { service, appointments } = setUp({ initialAppointments: [CITA_A_LAS_9] });
+
+    const appointment = service.book(appointmentRequest({ start: '2026-11-18T09:14:00' }));
 
     expect(appointment.id).toBe(2);
     expect(appointments.findAll()).toHaveLength(2);

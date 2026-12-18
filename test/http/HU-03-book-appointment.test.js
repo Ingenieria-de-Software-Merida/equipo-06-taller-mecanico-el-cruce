@@ -64,7 +64,38 @@ describe('HU-03 · POST /appointments', () => {
     expect(response.body).toEqual({ reason: 'Dar de alta antes al cliente y su vehículo' });
   });
 
-    test('HU-03 · responde 400 a una cita con una fecha que no es una fecha', async () => {
+  test('HU-03 CA2 · responde 400 si el vehículo no está registrado', async () => {
+    const response = await request(buildApp())
+      .post('/appointments')
+      .send({ ...body, vehicle: 9 });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ reason: 'Dar de alta antes al cliente y su vehículo' });
+  });
+
+  test('HU-03 CA2 · responde 400 si el vehículo es de otro cliente', async () => {
+    const app = createApp({
+      customers: new InMemoryRepository([{ id: 1, name: 'Marta Gil Soler' }, { id: 2, name: 'Otro Cliente' }]),
+      vehicles: new InMemoryRepository([{ id: 1, customer: 1, plate: '1234 ABC' }]),
+      appointments: new AppointmentRepository(),
+    });
+
+    const response = await request(app).post('/appointments').send({ ...body, customer: 2 });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ reason: 'Dar de alta antes al cliente y su vehículo' });
+  });
+
+  test('HU-03 · responde 400 a una cita sin motivo', async () => {
+    const response = await request(buildApp())
+      .post('/appointments')
+      .send({ ...body, reason: '' });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ reason: 'Faltan datos de la cita o no son válidos' });
+  });
+
+  test('HU-03 · responde 400 a una cita con una fecha que no es una fecha', async () => {
     const response = await request(buildApp())
       .post('/appointments')
       .send({ ...body, start: 'mañana' });
@@ -78,5 +109,32 @@ describe('HU-03 · POST /appointments', () => {
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ reason: 'Faltan datos de la cita o no son válidos' });
+  });
+
+  test('HU-03 regla de huecos · responde 201 a las 09:14 con 1 cita en el hueco', async () => {
+    const response = await request(buildApp([{ ...body, start: '2026-11-18T09:00:00' }]))
+      .post('/appointments')
+      .send({ ...body, start: '2026-11-18T09:14:00' });
+
+    expect(response.status).toBe(201);
+  });
+});
+
+describe('HU-03 · GET /appointments/:id', () => {
+  test('HU-03 CA1 · responde 200 con la cita guardada', async () => {
+    const app = buildApp();
+    const created = await request(app).post('/appointments').send(body);
+
+    const response = await request(app).get(`/appointments/${created.body.id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ id: 1, ...body });
+  });
+
+  test('HU-03 CA1 · responde 404 si la cita no existe', async () => {
+    const response = await request(buildApp()).get('/appointments/99');
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ reason: 'La cita no existe' });
   });
 });
