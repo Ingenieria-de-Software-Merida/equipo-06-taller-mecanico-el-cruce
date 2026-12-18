@@ -2,6 +2,7 @@ const data = require('../data/preloaded.json');
 const { createApp } = require('./app');
 const { systemClock } = require('./clock');
 const { InMemoryRepository } = require('./repositories/InMemoryRepository');
+const { AppointmentRepository } = require('./repositories/AppointmentRepository');
 // Tutorial HU-12: estas dos líneas se borran antes de la v1.0.0.
 const { RoomBookingRepository } = require('./repositories/RoomBookingRepository');
 const { InMemoryNoticeService } = require('./services/InMemoryNoticeService');
@@ -15,6 +16,10 @@ const app = createApp({
   rooms: new InMemoryRepository(data.rooms),
   bookings: new RoomBookingRepository(data.bookings),
   notices: new InMemoryNoticeService(),
+  // HU-03 · Registrar cita.
+  customers: new InMemoryRepository(data.customers),
+  vehicles: new InMemoryRepository(data.vehicles),
+  appointments: new AppointmentRepository(data.appointments),
   clock: systemClock,
 });
 
