@@ -39,7 +39,15 @@ class Budget {
     return roundMoney(sum);
   }
 
+  ensurePending() {
+    if (this.status !== BudgetStatus.PENDING) {
+      throw new BusinessRuleError(409, 'El presupuesto ya no está pendiente de decisión');
+    }
+  }
+
   approve({ channel, person, date, validityDays }) {
+    this.ensurePending();
+
     if (this.lines.length === 0) {
       throw new BusinessRuleError(400, 'El presupuesto no tiene líneas');
     }
@@ -56,6 +64,20 @@ class Budget {
     this.status = BudgetStatus.APPROVED;
     this.decisions.push({
       decision: BudgetStatus.APPROVED,
+      channel,
+      person,
+      date: now.toISOString(),
+    });
+  }
+
+  reject({ channel, person, date, diagnosticFee }) {
+    this.ensurePending();
+
+    const now = date instanceof Date ? date : new Date(date);
+    this.status = BudgetStatus.REJECTED;
+    this.diagnosticFee = roundMoney(diagnosticFee);
+    this.decisions.push({
+      decision: BudgetStatus.REJECTED,
       channel,
       person,
       date: now.toISOString(),

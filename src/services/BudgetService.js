@@ -1,6 +1,27 @@
 const { BusinessRuleError } = require('../domain/BusinessRuleError');
 const { BudgetStatus } = require('../domain/Budget');
 
+const VALID_DECISIONS = new Set([BudgetStatus.APPROVED, BudgetStatus.REJECTED]);
+const VALID_CHANNELS = new Set(['WHATSAPP', 'LLAMADA', 'CORREO']);
+
+function validateDecisionPayload(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new BusinessRuleError(400, 'Faltan datos de la decisión o no son válidos');
+  }
+
+  const { decision, channel, person } = payload;
+  if (
+    !VALID_DECISIONS.has(decision)
+    || !VALID_CHANNELS.has(channel)
+    || typeof person !== 'string'
+    || person.trim().length === 0
+  ) {
+    throw new BusinessRuleError(400, 'Faltan datos de la decisión o no son válidos');
+  }
+
+  return { decision, channel, person: person.trim() };
+}
+
 function isAuthorizedForCustomer(customer, person) {
   if (!customer || customer.type !== 'EMPRESA') {
     return true;
@@ -22,27 +43,54 @@ class BudgetService {
     this.clock = clock;
   }
 
-  registerDecision(budgetId, { decision, channel, person }) {
+  getBudget(budgetId) {
     const budget = this.budgets.get(budgetId);
     if (!budget) {
       throw new BusinessRuleError(404, 'El presupuesto no existe');
     }
+    return budget;
+  }
 
-    const normalizedPerson = person.trim();
+  getDiagnosticFee(budgetId) {
+    const budget = this.getBudget(budgetId);
+    if (budget.status !== BudgetStatus.REJECTED) {
+      throw new BusinessRuleError(
+        409,
+        'El cargo de diagnóstico solo aplica a presupuestos rechazados',
+      );
+    }
+    return {
+      budgetId: budget.id,
+      diagnosticFee: budget.diagnosticFee,
+    };
+  }
+
+  registerDecision(budgetId, payload) {
+    const { decision, channel, person } = validateDecisionPayload(payload);
+    const budget = this.getBudget(budgetId);
+
     const customer = this.customers.get(budget.customer);
-    if (!isAuthorizedForCustomer(customer, normalizedPerson)) {
+    if (!isAuthorizedForCustomer(customer, person)) {
       throw new BusinessRuleError(
         403,
         'La persona no está autorizada para decidir presupuestos de esta empresa',
       );
     }
 
+    const now = this.clock.now();
     if (decision === BudgetStatus.APPROVED) {
       budget.approve({
         channel,
-        person: normalizedPerson,
-        date: this.clock.now(),
+        person,
+        date: now,
         validityDays: this.parameters.validityDays,
+      });
+    } else {
+      budget.reject({
+        channel,
+        person,
+        date: now,
+        diagnosticFee: this.parameters.diagnosticFee,
       });
     }
 
