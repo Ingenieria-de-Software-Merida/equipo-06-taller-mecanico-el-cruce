@@ -35,6 +35,16 @@ function isAuthorizedForCustomer(customer, person) {
   );
 }
 
+// CustomerRepository expone get(id); InMemoryRepository (usado en server.js por HU-03) expone findById(id).
+function findCustomer(customers, customerId) {
+  if (!customers) {
+    return null;
+  }
+  return typeof customers.get === 'function'
+    ? customers.get(customerId)
+    : customers.findById(Number(customerId));
+}
+
 class BudgetService {
   constructor({ budgets, customers, parameters, clock }) {
     this.budgets = budgets;
@@ -69,7 +79,7 @@ class BudgetService {
     const { decision, channel, person } = validateDecisionPayload(payload);
     const budget = this.getBudget(budgetId);
 
-    const customer = this.customers.get(budget.customer);
+    const customer = findCustomer(this.customers, budget.customer);
     if (!isAuthorizedForCustomer(customer, person)) {
       throw new BusinessRuleError(
         403,

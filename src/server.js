@@ -3,6 +3,7 @@ const { createApp } = require('./app');
 const { systemClock } = require('./clock');
 const { InMemoryRepository } = require('./repositories/InMemoryRepository');
 const { AppointmentRepository } = require('./repositories/AppointmentRepository');
+const { BudgetRepository } = require('./repositories/BudgetRepository');
 // Tutorial HU-12: estas dos líneas se borran antes de la v1.0.0.
 const { RoomBookingRepository } = require('./repositories/RoomBookingRepository');
 const { InMemoryNoticeService } = require('./services/InMemoryNoticeService');
@@ -20,6 +21,9 @@ const app = createApp({
   customers: new InMemoryRepository(data.customers),
   vehicles: new InMemoryRepository(data.vehicles),
   appointments: new AppointmentRepository(data.appointments),
+  // HU-09 · Registrar aprobación o rechazo del presupuesto.
+  budgets: new BudgetRepository(data.budgets),
+  parameters: data.parameters,
   clock: systemClock,
 });
 

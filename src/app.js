@@ -7,6 +7,9 @@ const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
 // HU-03 · Registrar cita.
 const { AppointmentService } = require('./services/AppointmentService');
 const { createAppointmentRoutes } = require('./http/appointmentRoutes');
+// HU-09 · Registrar aprobación o rechazo del presupuesto.
+const { BudgetService } = require('./services/BudgetService');
+const { createBudgetRoutes } = require('./http/budgetRoutes');
 
 /**
  * Crea la aplicación Express sin ponerla en marcha.
@@ -39,6 +42,15 @@ function createApp(dependencies = {}) {
     appointments: dependencies.appointments,
   });
   app.use('/appointments', createAppointmentRoutes(appointmentService));
+
+  // HU-09 · Registrar aprobación o rechazo del presupuesto.
+  const budgetService = new BudgetService({
+    budgets: dependencies.budgets,
+    customers: dependencies.customers,
+    parameters: dependencies.parameters,
+    clock: dependencies.clock,
+  });
+  app.use('/budgets', createBudgetRoutes(budgetService));
 
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
