@@ -1,6 +1,6 @@
 # HU-09 · Registrar aprobación o rechazo del presupuesto
 
-**Caso de uso:** CU-07 · Registrar respuesta del cliente · **Requisitos:** RF-11, RF-12, RF-43 (prop.), RNF-03 · **Issue:** #11 · **Pull request:** pendiente
+**Caso de uso:** CU-07 · Registrar respuesta del cliente · **Requisitos:** RF-11, RF-12, RF-43 (prop.), RNF-03 · **Issue:** #11 · **Pull request:** #20
 **Responsable:** Simón · **Equipo 6 · Taller mecánico El Cruce**
 
 ## 1. Historia
