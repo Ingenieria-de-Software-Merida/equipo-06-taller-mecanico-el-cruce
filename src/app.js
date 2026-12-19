@@ -1,10 +1,17 @@
 const express = require('express');
 const { BusinessRuleError } = require('./domain/BusinessRuleError');
+<<<<<<< HEAD
 // Tutorial HU-12: estas tres líneas se borran antes de la v1.0.0.
 const { GeneralBookingPolicy } = require('./services/GeneralBookingPolicy');
 const { RoomBookingService } = require('./services/RoomBookingService');
 const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
 // HU-XX · Elaborar presupuesto.
+=======
+// HU-03 · Registrar cita.
+const { AppointmentService } = require('./services/AppointmentService');
+const { createAppointmentRoutes } = require('./http/appointmentRoutes');
+// HU-09 · Registrar aprobación o rechazo del presupuesto.
+>>>>>>> main
 const { BudgetService } = require('./services/BudgetService');
 const { createBudgetRoutes } = require('./http/budgetRoutes');
 
@@ -23,14 +30,22 @@ function createApp(dependencies = {}) {
 
   // Rutas de cada historia (capa http): se crea su servicio con sus dependencias y se
   // montan sus rutas.
-  // Tutorial HU-12 · Reservar sala: este bloque se borra antes de la v1.0.0.
-  const roomBookingService = new RoomBookingService({
-    rooms: dependencies.rooms,
-    bookings: dependencies.bookings,
-    notices: dependencies.notices,
-    policy: new GeneralBookingPolicy({ clock: dependencies.clock }),
+  // HU-03 · Registrar cita.
+  const appointmentService = new AppointmentService({
+    customers: dependencies.customers,
+    vehicles: dependencies.vehicles,
+    appointments: dependencies.appointments,
   });
-  app.use('/room-bookings', createRoomBookingRoutes(roomBookingService));
+  app.use('/appointments', createAppointmentRoutes(appointmentService));
+
+  // HU-09 · Registrar aprobación o rechazo del presupuesto.
+  const budgetService = new BudgetService({
+    budgets: dependencies.budgets,
+    customers: dependencies.customers,
+    parameters: dependencies.parameters,
+    clock: dependencies.clock,
+  });
+  app.use('/budgets', createBudgetRoutes(budgetService));
 
   // HU-XX · Elaborar presupuesto.
   const budgetService = new BudgetService({

@@ -1,8 +1,15 @@
 {
-  "rooms": [
-    { "id": 1, "capacity": 4 },
-    { "id": 3, "capacity": 6 }
+  "customers": [
+    { "id": 1, "name": "Marta Gil Soler" },
+    {
+      "id": 2,
+      "name": "Transportes Ruiz S.L.",
+      "type": "EMPRESA",
+      "cif": "B12345678",
+      "authorizedPeople": ["Ana Ruiz", "Carlos Ruiz"]
+    }
   ],
+<<<<<<< HEAD
   "bookings": [
     { "id": 1, "room": 1, "user": "g2", "start": "2026-12-08T10:00:00", "end": "2026-12-08T11:00:00", "people": 4, "status": "PENDING_ARRIVAL" },
     { "id": 2, "room": 3, "user": "g2", "start": "2026-12-09T10:00:00", "end": "2026-12-09T11:00:00", "people": 5, "status": "PENDING_ARRIVAL" }
@@ -17,3 +24,102 @@
   "budgets": [],
   "parameters": { "hourlyRate": 45 }
 }
+=======
+  "vehicles": [
+    { "id": 1, "customer": 1, "plate": "1234 ABC" },
+    { "id": 2, "customer": 2, "plate": "5678 DEF" }
+  ],
+  "appointments": [
+    { "id": 1, "customer": 1, "vehicle": 1, "start": "2026-12-22T09:00:00", "reason": "revisión" },
+    { "id": 2, "customer": 1, "vehicle": 1, "start": "2026-12-22T09:05:00", "reason": "cambio de aceite" }
+  ],
+  "parameters": {
+    "hourlyRate": 45,
+    "validityDays": 15,
+    "diagnosticFee": 25
+  },
+  "budgets": [
+    {
+      "id": 1,
+      "entryOrder": 1,
+      "customer": 1,
+      "vehicle": 1,
+      "version": 1,
+      "status": "PENDING",
+      "lines": [
+        { "type": "MANO_OBRA", "description": "Cambio de pastillas", "hours": 2, "hourlyRate": 45 },
+        { "type": "RECAMBIO", "description": "Pastillas de freno", "quantity": 1, "unitPrice": 55 }
+      ],
+      "issuedAt": "2026-12-18T10:00:00Z",
+      "diagnosticFee": null,
+      "decisions": []
+    },
+    {
+      "id": 2,
+      "entryOrder": 2,
+      "customer": 2,
+      "vehicle": 2,
+      "version": 1,
+      "status": "PENDING",
+      "lines": [
+        { "type": "MANO_OBRA", "description": "Revisión completa", "hours": 3, "hourlyRate": 45 },
+        { "type": "RECAMBIO", "description": "Kit de filtros", "quantity": 1, "unitPrice": 80 }
+      ],
+      "issuedAt": "2026-12-18T10:00:00Z",
+      "diagnosticFee": null,
+      "decisions": []
+    },
+    {
+      "id": 3,
+      "entryOrder": 3,
+      "customer": 1,
+      "vehicle": 1,
+      "version": 2,
+      "status": "PENDING",
+      "lines": [
+        { "type": "MANO_OBRA", "description": "Sustitución de embrague", "hours": 4, "hourlyRate": 45 },
+        { "type": "RECAMBIO", "description": "Kit de embrague", "quantity": 1, "unitPrice": 220 }
+      ],
+      "issuedAt": "2026-12-16T10:00:00Z",
+      "diagnosticFee": null,
+      "decisions": [
+        {
+          "decision": "CHANGES_REQUESTED",
+          "channel": "LLAMADA",
+          "person": "Marta Gil Soler",
+          "date": "2026-12-17T09:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "entryOrder": 4,
+      "customer": 1,
+      "vehicle": 1,
+      "version": 1,
+      "status": "PENDING",
+      "lines": [
+        { "type": "MANO_OBRA", "description": "Cambio de amortiguadores", "hours": 2, "hourlyRate": 45 },
+        { "type": "RECAMBIO", "description": "Amortiguadores traseros", "quantity": 2, "unitPrice": 90 }
+      ],
+      "issuedAt": "2026-11-01T10:00:00Z",
+      "diagnosticFee": null,
+      "decisions": []
+    },
+    {
+      "id": 5,
+      "entryOrder": 5,
+      "customer": 1,
+      "vehicle": 1,
+      "version": 1,
+      "status": "PENDING",
+      "lines": [
+        { "type": "MANO_OBRA", "description": "Diagnóstico electrónico", "hours": 1, "hourlyRate": 45 }
+      ],
+      "issuedAt": "2026-12-18T11:00:00Z",
+      "diagnosticFee": null,
+      "decisions": []
+    }
+  ]
+}
+>>>>>>> main
