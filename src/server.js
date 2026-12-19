@@ -5,6 +5,8 @@ const { InMemoryRepository } = require('./repositories/InMemoryRepository');
 // Tutorial HU-12: estas dos líneas se borran antes de la v1.0.0.
 const { RoomBookingRepository } = require('./repositories/RoomBookingRepository');
 const { InMemoryNoticeService } = require('./services/InMemoryNoticeService');
+// HU-XX · Elaborar presupuesto.
+const { BudgetRepository } = require('./repositories/BudgetRepository');
 
 const PORT = process.env.PORT || 3000;
 
@@ -15,6 +17,11 @@ const app = createApp({
   rooms: new InMemoryRepository(data.rooms),
   bookings: new RoomBookingRepository(data.bookings),
   notices: new InMemoryNoticeService(),
+  // HU-XX · Elaborar presupuesto.
+  entryOrders: new InMemoryRepository(data.entryOrders),
+  parts: new InMemoryRepository(data.parts),
+  budgets: new BudgetRepository(data.budgets),
+  parameters: data.parameters,
   clock: systemClock,
 });
 
