@@ -1,6 +1,6 @@
 # Taller mecánico El Cruce · MVP
 
-Backend en Node.js y Express para gestionar un taller mecánico; en este MVP se han construido el registro de citas de los clientes (HU-03) y el registro de aprobación o rechazo de presupuestos (HU-09).
+Backend en Node.js y Express para gestionar un taller mecánico; en este MVP se han construido el registro de citas de los clientes (HU-03), la elaboración de presupuestos (HU-07) y el registro de aprobación o rechazo de presupuestos (HU-09).
 
 Equipo o estudiante: Simón, Fátima y Cristina (equipo 6) · Ingeniería del Software · Centro Universitario de Mérida · Curso 2026–2027
 
@@ -17,6 +17,18 @@ Como personal de recepción, quiero registrar la cita que pide un cliente por te
 - **CA3.** Dado que el 18/11/2026 ya hay 2 citas en el hueco de las 09:00 a las 09:14, cuando recepción registra una tercera en ese hueco, entonces el sistema la rechaza. Las citas se dan en huecos de 15 minutos con un máximo de 2 coches por hueco (RN-21, propuesta de la corrección del SRS): la 1.ª y la 2.ª se aceptan, la 3.ª no, y 09:15 ya es el hueco siguiente.
 
 Especificación: [`docs/HU-03-especificacion.md`](docs/HU-03-especificacion.md).
+
+### HU-07 · Elaborar presupuesto (CU-05)
+
+Como jefe de taller, quiero elaborar un presupuesto con las horas de mano de obra y los recambios con su precio, para proponer al cliente un importe claro y desglosado.
+
+- **CA1.** Dada una orden de entrada, cuando el jefe de taller no indica tarifa, entonces el sistema aplica la tarifa vigente de 45 €/h, que es un parámetro de negocio; si indica otra tarifa, se respeta. Los importes van sin IVA.
+- **CA2.** Dada la orden de entrada 1, cuando el jefe de taller introduce 3 h de mano de obra a 45 €/h y 2 filtros de aceite a 12,50 €, entonces el sistema calcula 135 € de mano de obra y 25 € de recambios, y un total de 160 €. Un recambio del almacén toma del catálogo su descripción y su precio, y lo que escriba el jefe de taller manda sobre el catálogo.
+- **CA3.** Dados unos datos no válidos (orden de entrada inexistente, horas, tarifa, cantidad o precio que no son un número mayor que 0, recambio sin descripción o que no existe en el almacén, o ninguna línea), cuando el jefe de taller calcula o guarda el presupuesto, entonces el sistema lo rechaza con `400`, con el motivo, y no guarda nada.
+- **CA4.** Dado un presupuesto revisado, cuando el jefe de taller lo guarda, entonces queda guardado como `PENDING` (pendiente de la decisión del cliente), con su id y su total, y puede consultarse después. Un segundo presupuesto de la misma orden de entrada es la versión 2.
+- **CA5.** Dado un presupuesto calculado, cuando el jefe de taller solo lo calcula, entonces el sistema no guarda nada: no puede consultarse después.
+
+Especificación: [`docs/HU-07-especificacion.md`](docs/HU-07-especificacion.md).
 
 ### HU-09 · Registrar aprobación o rechazo del presupuesto
 
@@ -104,6 +116,122 @@ Respuesta: `404`
 
 ```json
 { "reason": "La cita no existe" }
+```
+
+### `POST /budgets/preview` · HU-07
+
+Calcula el importe sin guardar nada (pasos 3 a 5 del caso de uso).
+
+Petición aceptada (CA2):
+
+```http
+POST /budgets/preview
+Content-Type: application/json
+
+{
+  "entryOrder": 1,
+  "laborHours": 3,
+  "hourlyRate": 45,
+  "parts": [ { "description": "Filtro de aceite", "quantity": 2, "unitPrice": 12.5 } ]
+}
+```
+
+Respuesta: `200`
+
+```json
+{
+  "entryOrder": 1,
+  "version": 1,
+  "status": "PENDING",
+  "hourlyRate": 45,
+  "lines": [
+    { "description": "Mano de obra", "type": "LABOR", "hours": 3, "hourlyRate": 45, "subtotal": 135 },
+    { "description": "Filtro de aceite", "type": "PART", "quantity": 2, "unitPrice": 12.5, "subtotal": 25 }
+  ],
+  "total": 160
+}
+```
+
+Petición rechazada (CA3; la orden de entrada 99 no existe):
+
+```http
+POST /budgets/preview
+Content-Type: application/json
+
+{ "entryOrder": 99, "laborHours": 1 }
+```
+
+Respuesta: `400`
+
+```json
+{ "reason": "La orden de entrada no existe" }
+```
+
+### `POST /budgets` · HU-07
+
+Guarda el presupuesto que ha revisado el jefe de taller (paso 6). Admite la misma solicitud que `/budgets/preview`.
+
+Petición aceptada (CA1 y CA4; sin tarifa aplica la de 45 €/h, y el recambio 2 del almacén toma su descripción y su precio del catálogo):
+
+```http
+POST /budgets
+Content-Type: application/json
+
+{ "entryOrder": 1, "laborHours": 2, "parts": [ { "part": 2, "quantity": 1 } ] }
+```
+
+Respuesta: `201`
+
+```json
+{
+  "id": 1,
+  "entryOrder": 1,
+  "version": 1,
+  "status": "PENDING",
+  "hourlyRate": 45,
+  "lines": [
+    { "description": "Mano de obra", "type": "LABOR", "hours": 2, "hourlyRate": 45, "subtotal": 90 },
+    { "description": "Pastillas de freno", "type": "PART", "quantity": 1, "unitPrice": 38, "part": 2, "subtotal": 38 }
+  ],
+  "total": 128
+}
+```
+
+Petición rechazada (CA3; 0 horas de mano de obra):
+
+```http
+POST /budgets
+Content-Type: application/json
+
+{ "entryOrder": 1, "laborHours": 0 }
+```
+
+Respuesta: `400`
+
+```json
+{ "reason": "Las horas de mano de obra deben ser un número mayor que 0" }
+```
+
+### `GET /budgets/:id` · HU-07
+
+Petición aceptada (CA4, el presupuesto guardado antes):
+
+```http
+GET /budgets/1
+```
+
+Respuesta: `200`, con el mismo cuerpo que devolvió `POST /budgets`.
+
+Petición rechazada (el presupuesto no existe):
+
+```http
+GET /budgets/42
+```
+
+Respuesta: `404`
+
+```json
+{ "reason": "El presupuesto no existe" }
 ```
 
 ### `POST /budgets/:id/decisions` · HU-09
@@ -298,6 +426,35 @@ Estructura del código:
 | `HU-03 regla de huecos · responde 201 a la cita del hueco siguiente (09:15)` | HTTP | HU-03 CA3 |
 | `HU-03 · rechaza una cita sin fecha` y otras 3 de entradas inválidas | Unitaria | HU-03 (entradas inválidas) |
 | `HU-03 · responde 400 a una cita sin motivo` y otras 2 de entradas inválidas | HTTP | HU-03 (entradas inválidas) |
+| `HU-07 CA1 · 3 horas a 45 €/h son 135 € de mano de obra` y otra con 1,5 h | Unitaria | HU-07 CA1 |
+| `HU-07 CA1 · sin tarifa en la solicitud aplica la del parámetro (45 €/h)` | Unitaria | HU-07 CA1 |
+| `HU-07 CA1 · si el parámetro cambia, la siguiente tarifa por defecto también` | Unitaria | HU-07 CA1 |
+| `HU-07 CA1 · una tarifa distinta de la habitual se respeta` | Unitaria | HU-07 CA1 |
+| `HU-07 CA1 · sin tarifa aplica la de 45 €/h` | HTTP | HU-07 CA1 |
+| `HU-07 CA2 · calcula 135 € de mano de obra + 25 € de recambios = 160 €` | Unitaria | HU-07 CA2 |
+| `HU-07 CA2 · 2 unidades a 12,50 € son 25 €` y otras 2 del cálculo del importe | Unitaria | HU-07 CA2 |
+| `HU-07 CA2 · el total suma la mano de obra y los recambios: 135 + 25 = 160 €` | Unitaria | HU-07 CA2 |
+| `HU-07 CA2 · un recambio del almacén toma su descripción y su precio del catálogo` | Unitaria | HU-07 CA2 |
+| `HU-07 CA2 · el precio escrito por el jefe de taller manda sobre el del catálogo` | Unitaria | HU-07 CA2 |
+| `HU-07 CA2 · admite solo recambios, sin mano de obra` | Unitaria | HU-07 CA2 |
+| `HU-07 CA2 · responde 200 con las líneas, sus subtotales y el total de 160 €` | HTTP | HU-07 CA2 |
+| `HU-07 CA3 · rechaza una solicitud sin orden de entrada` y otras 12 de entradas inválidas | Unitaria | HU-07 CA3 |
+| `HU-07 CA3 · rechaza cero horas con 400` y otras 9 de líneas inválidas | Unitaria | HU-07 CA3 |
+| `HU-07 CA3 · no admite más líneas si está APPROVED (PRESUPUESTO_CERRADO)` y otra con REJECTED (409) | Unitaria | HU-07 CA3 |
+| `HU-07 CA3 · responde 400 con el motivo si las horas son 0` y otras 3 de entradas inválidas | HTTP | HU-07 CA3 |
+| `HU-07 CA3 · responde 400 y no guarda nada si falta cualquier línea` | HTTP | HU-07 CA3 |
+| `HU-07 CA4 · guarda el presupuesto PENDIENTE con su id y su total` | Unitaria | HU-07 CA4 |
+| `HU-07 CA4 · un segundo presupuesto de la misma orden es la versión 2` | Unitaria | HU-07 CA4 |
+| `HU-07 CA4 · una solicitud inválida no guarda nada` | Unitaria | HU-07 CA4 |
+| `HU-07 CA4 · devuelve el presupuesto guardado` | Unitaria | HU-07 CA4 |
+| `HU-07 CA4 · un presupuesto que no existe es un 404` | Unitaria | HU-07 CA4 |
+| `HU-07 CA4 · toJSON devuelve las líneas con su subtotal y el total` | Unitaria | HU-07 CA4 |
+| `HU-07 CA4 · responde 201 con el presupuesto guardado, su id y su total` | HTTP | HU-07 CA4 |
+| `HU-07 CA4 · el presupuesto guardado se puede consultar con GET /budgets/:id` | HTTP | HU-07 CA4 |
+| `HU-07 CA4 · el segundo presupuesto de la misma orden es la versión 2` | HTTP | HU-07 CA4 |
+| `HU-07 CA4 · responde 404 con el motivo si el presupuesto no existe` y otra con un id que no es un número | HTTP | HU-07 CA4 |
+| `HU-07 CA5 · no guarda nada: calcular no es guardar` | Unitaria | HU-07 CA5 |
+| `HU-07 CA5 · no guarda: el presupuesto calculado no se puede consultar después` | HTTP | HU-07 CA5 |
 | `HU-09 CA1 · aprueba un presupuesto pendiente y conserva fecha, canal y persona` | Unitaria | HU-09 CA1 |
 | `HU-09 CA1 · permite aprobar a una persona autorizada de una empresa con flota` | Unitaria | HU-09 CA1, RN-19 |
 | `HU-09 CA1 · rechaza aprobar por una persona no autorizada en empresa con flota` | Unitaria | HU-09 CA1, RN-19 |
@@ -326,12 +483,14 @@ Estructura del código:
 
 ## 6. Datos precargados
 
-`data/preloaded.json` es lo que carga `npm start`. Con él se pueden probar la HU-03 y la HU-09 sin dar nada de alta.
+`data/preloaded.json` es lo que carga `npm start`. Con él se pueden probar la HU-03, la HU-07 y la HU-09 sin dar nada de alta.
 
 | Colección | Qué contiene | Historia que lo usa |
 |---|---|---|
 | `customers` | Marta Gil Soler (id 1, particular) y `Transportes Ruiz S.L.` (id 2, empresa con flota; autorizadas: `Ana Ruiz`, `Carlos Ruiz`) | HU-03 (CA1, CA2), HU-09 (RN-19) |
 | `vehicles` | `1234 ABC` (id 1, Marta Gil Soler) y `5678 DEF` (id 2, `Transportes Ruiz S.L.`) | HU-03 (CA1, CA2), HU-09 |
 | `appointments` | 2 citas del 22/12/2026, a las 09:00 y a las 09:05, que llenan el hueco de las 09:00 | HU-03 (CA3: `POST /appointments` a las 09:10 da 409; a las 09:15, 201) |
-| `parameters` | `hourlyRate: 45`, `validityDays: 15`, `diagnosticFee: 25` | HU-09 (RN-02, RN-18, ADR-03) |
+| `entryOrders` | La orden de entrada 1, del cliente 1 y el vehículo 1 («Ruido al frenar») | HU-07 (todas las peticiones usan `"entryOrder": 1`) |
+| `parts` | 2 recambios del almacén: el 1 «Filtro de aceite» (12,50 €) y el 2 «Pastillas de freno» (38 €) | HU-07 (CA2: `{ "part": 2, "quantity": 1 }` toma su descripción y su precio) |
+| `parameters` | `hourlyRate: 45`, `validityDays: 15`, `diagnosticFee: 25` | HU-07 (CA1: sin tarifa en la solicitud se aplica `hourlyRate`), HU-09 (RN-02, RN-18, ADR-03) |
 | `budgets` | 5 presupuestos: id 1 (particular, vigente), id 2 (flota, vigente), id 3 (con `CHANGES_REQUESTED` previo), id 4 (emitido el 01/11/2026, caducado) e id 5 (pendiente para consulta) | HU-09 (CA1–CA4, RN-02, RN-18, RN-19) |
