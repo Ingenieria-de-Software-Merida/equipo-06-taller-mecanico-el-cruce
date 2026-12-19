@@ -1,9 +1,17 @@
 const express = require('express');
 const { BusinessRuleError } = require('./domain/BusinessRuleError');
+<<<<<<< HEAD
+// Tutorial HU-12: estas tres líneas se borran antes de la v1.0.0.
+const { GeneralBookingPolicy } = require('./services/GeneralBookingPolicy');
+const { RoomBookingService } = require('./services/RoomBookingService');
+const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
+// HU-XX · Elaborar presupuesto.
+=======
 // HU-03 · Registrar cita.
 const { AppointmentService } = require('./services/AppointmentService');
 const { createAppointmentRoutes } = require('./http/appointmentRoutes');
 // HU-09 · Registrar aprobación o rechazo del presupuesto.
+>>>>>>> main
 const { BudgetService } = require('./services/BudgetService');
 const { createBudgetRoutes } = require('./http/budgetRoutes');
 
@@ -36,6 +44,15 @@ function createApp(dependencies = {}) {
     customers: dependencies.customers,
     parameters: dependencies.parameters,
     clock: dependencies.clock,
+  });
+  app.use('/budgets', createBudgetRoutes(budgetService));
+
+  // HU-XX · Elaborar presupuesto.
+  const budgetService = new BudgetService({
+    entryOrders: dependencies.entryOrders,
+    parts: dependencies.parts,
+    budgets: dependencies.budgets,
+    parameters: dependencies.parameters,
   });
   app.use('/budgets', createBudgetRoutes(budgetService));
 
