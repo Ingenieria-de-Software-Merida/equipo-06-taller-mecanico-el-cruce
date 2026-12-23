@@ -3,7 +3,7 @@ const { BusinessRuleError } = require('./domain/BusinessRuleError');
 // HU-03 · Registrar cita.
 const { AppointmentService } = require('./services/AppointmentService');
 const { createAppointmentRoutes } = require('./http/appointmentRoutes');
-// HU-09 · Registrar aprobación o rechazo del presupuesto.
+// HU-XX · Elaborar presupuesto y HU-09 · Registrar aprobación o rechazo del presupuesto.
 const { BudgetService } = require('./services/BudgetService');
 const { createBudgetRoutes } = require('./http/budgetRoutes');
 
@@ -30,8 +30,10 @@ function createApp(dependencies = {}) {
   });
   app.use('/appointments', createAppointmentRoutes(appointmentService));
 
-  // HU-09 · Registrar aprobación o rechazo del presupuesto.
+  // HU-XX · Elaborar presupuesto y HU-09 · Registrar aprobación o rechazo del presupuesto.
   const budgetService = new BudgetService({
+    entryOrders: dependencies.entryOrders,
+    parts: dependencies.parts,
     budgets: dependencies.budgets,
     customers: dependencies.customers,
     parameters: dependencies.parameters,

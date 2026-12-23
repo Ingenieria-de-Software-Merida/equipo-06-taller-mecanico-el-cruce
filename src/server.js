@@ -14,7 +14,9 @@ const app = createApp({
   customers: new InMemoryRepository(data.customers),
   vehicles: new InMemoryRepository(data.vehicles),
   appointments: new AppointmentRepository(data.appointments),
-  // HU-09 · Registrar aprobación o rechazo del presupuesto.
+  // HU-XX · Elaborar presupuesto y HU-09 · Registrar aprobación o rechazo del presupuesto.
+  entryOrders: new InMemoryRepository(data.entryOrders),
+  parts: new InMemoryRepository(data.parts),
   budgets: new BudgetRepository(data.budgets),
   parameters: data.parameters,
   clock: systemClock,
