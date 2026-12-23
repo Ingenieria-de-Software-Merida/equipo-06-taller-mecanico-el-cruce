@@ -395,26 +395,26 @@ Estructura del código:
 | `HU-03 regla de huecos · responde 201 a la cita del hueco siguiente (09:15)` | HTTP | HU-03 CA3 |
 | `HU-03 · rechaza una cita sin fecha` y otras 3 de entradas inválidas | Unitaria | HU-03 (entradas inválidas) |
 | `HU-03 · responde 400 a una cita sin motivo` y otras 2 de entradas inválidas | HTTP | HU-03 (entradas inválidas) |
-| `HU-XX CA1 · 3 horas a 45 €/h son 135 € de mano de obra` y `admite horas con decimales: 1,5 h a 45 €/h son 67,50 €` (2 pruebas) | Unitaria | HU-07 CA1 |
-| `HU-XX CA2 · 2 unidades a 12,50 € son 25 €` y `redondea el subtotal a céntimos: 3 unidades a 0,10 € son 0,30 €` (2 pruebas) | Unitaria | HU-07 CA2 |
-| `HU-XX CA2 · nace PENDIENTE, en su versión 1 y con total 0`, `el total suma la mano de obra y los recambios: 135 + 25 = 160 €` y `el total no acumula errores de coma flotante` (3 pruebas) | Unitaria | HU-07 CA2 |
-| `HU-XX CA3 · rechaza ... con 400` en mano de obra (cero horas, horas negativas, tarifa cero, horas que no son un número) y en recambios (cantidad cero, negativa o con decimales, precio cero o negativo, sin descripción) (10 pruebas) | Unitaria | HU-07 CA3 |
-| `HU-XX CA3 · no admite más líneas si está APPROVED` y `... REJECTED (PRESUPUESTO_CERRADO)` (2 pruebas) | Unitaria | HU-07 CA3 |
-| `HU-XX CA4 · toJSON devuelve las líneas con su subtotal y el total` | Unitaria | HU-07 CA4 |
-| `HU-XX CA2 · calcula 135 € de mano de obra + 25 € de recambios = 160 €` | Unitaria | HU-07 CA2 |
-| `HU-XX CA2 · un recambio del almacén toma su descripción y su precio del catálogo`, `el precio escrito por el jefe de taller manda sobre el del catálogo` y `admite solo recambios, sin mano de obra` (3 pruebas) | Unitaria | HU-07 CA2 |
-| `HU-XX CA1 · sin tarifa en la solicitud aplica la del parámetro (45 €/h)`, `si el parámetro cambia, la siguiente tarifa por defecto también` y `una tarifa distinta de la habitual se respeta` (3 pruebas) | Unitaria | HU-07 CA1, ADR-03 |
-| `HU-XX CA3 · rechaza una solicitud ...` sin orden de entrada, con una que no existe, con 0 horas, horas negativas o no numéricas, con tarifa 0, sin ninguna línea, con los recambios fuera de una lista, con un recambio de cantidad 0, sin precio, sin descripción ni id o del almacén que no existe, y una solicitud vacía (13 pruebas) | Unitaria | HU-07 CA3 |
-| `HU-XX CA5 · no guarda nada: calcular no es guardar` | Unitaria | HU-07 CA5 |
-| `HU-XX CA4 · guarda el presupuesto PENDIENTE con su id y su total`, `un segundo presupuesto de la misma orden es la versión 2` y `una solicitud inválida no guarda nada` (3 pruebas) | Unitaria | HU-07 CA4 |
-| `HU-XX CA4 · devuelve el presupuesto guardado` y `un presupuesto que no existe es un 404` (2 pruebas) | Unitaria | HU-07 CA4 |
-| `HU-XX CA2 · responde 200 con las líneas, sus subtotales y el total de 160 €` | HTTP | HU-07 CA2 |
-| `HU-XX CA1 · sin tarifa aplica la de 45 €/h` | HTTP | HU-07 CA1, ADR-03 |
-| `HU-XX CA3 · responde 400` con 0 horas, cantidad 0, orden de entrada inexistente y cuerpo vacío (4 pruebas) | HTTP | HU-07 CA3 |
-| `HU-XX CA5 · no guarda: el presupuesto calculado no se puede consultar después` | HTTP | HU-07 CA5 |
-| `HU-XX CA4 · responde 201 con el presupuesto guardado, su id y su total`, `se puede consultar con GET /budgets/:id` y `el segundo presupuesto de la misma orden es la versión 2` (3 pruebas) | HTTP | HU-07 CA4 |
-| `HU-XX CA3 · responde 400 y no guarda nada si falta cualquier línea` | HTTP | HU-07 CA3 |
-| `HU-XX CA4 · responde 404 con el motivo si el presupuesto no existe` y `un id que no es un número responde 404, no 500` (2 pruebas) | HTTP | HU-07 CA4 |
+| `HU-07 CA1 · 3 horas a 45 €/h son 135 € de mano de obra` y `admite horas con decimales: 1,5 h a 45 €/h son 67,50 €` (2 pruebas) | Unitaria | HU-07 CA1 |
+| `HU-07 CA2 · 2 unidades a 12,50 € son 25 €` y `redondea el subtotal a céntimos: 3 unidades a 0,10 € son 0,30 €` (2 pruebas) | Unitaria | HU-07 CA2 |
+| `HU-07 CA2 · nace PENDIENTE, en su versión 1 y con total 0`, `el total suma la mano de obra y los recambios: 135 + 25 = 160 €` y `el total no acumula errores de coma flotante` (3 pruebas) | Unitaria | HU-07 CA2 |
+| `HU-07 CA3 · rechaza ... con 400` en mano de obra (cero horas, horas negativas, tarifa cero, horas que no son un número) y en recambios (cantidad cero, negativa o con decimales, precio cero o negativo, sin descripción) (10 pruebas) | Unitaria | HU-07 CA3 |
+| `HU-07 CA3 · no admite más líneas si está APPROVED` y `... REJECTED (PRESUPUESTO_CERRADO)` (2 pruebas) | Unitaria | HU-07 CA3 |
+| `HU-07 CA4 · toJSON devuelve las líneas con su subtotal y el total` | Unitaria | HU-07 CA4 |
+| `HU-07 CA2 · calcula 135 € de mano de obra + 25 € de recambios = 160 €` | Unitaria | HU-07 CA2 |
+| `HU-07 CA2 · un recambio del almacén toma su descripción y su precio del catálogo`, `el precio escrito por el jefe de taller manda sobre el del catálogo` y `admite solo recambios, sin mano de obra` (3 pruebas) | Unitaria | HU-07 CA2 |
+| `HU-07 CA1 · sin tarifa en la solicitud aplica la del parámetro (45 €/h)`, `si el parámetro cambia, la siguiente tarifa por defecto también` y `una tarifa distinta de la habitual se respeta` (3 pruebas) | Unitaria | HU-07 CA1, ADR-03 |
+| `HU-07 CA3 · rechaza una solicitud ...` sin orden de entrada, con una que no existe, con 0 horas, horas negativas o no numéricas, con tarifa 0, sin ninguna línea, con los recambios fuera de una lista, con un recambio de cantidad 0, sin precio, sin descripción ni id o del almacén que no existe, y una solicitud vacía (13 pruebas) | Unitaria | HU-07 CA3 |
+| `HU-07 CA5 · no guarda nada: calcular no es guardar` | Unitaria | HU-07 CA5 |
+| `HU-07 CA4 · guarda el presupuesto PENDIENTE con su id y su total`, `un segundo presupuesto de la misma orden es la versión 2` y `una solicitud inválida no guarda nada` (3 pruebas) | Unitaria | HU-07 CA4 |
+| `HU-07 CA4 · devuelve el presupuesto guardado` y `un presupuesto que no existe es un 404` (2 pruebas) | Unitaria | HU-07 CA4 |
+| `HU-07 CA2 · responde 200 con las líneas, sus subtotales y el total de 160 €` | HTTP | HU-07 CA2 |
+| `HU-07 CA1 · sin tarifa aplica la de 45 €/h` | HTTP | HU-07 CA1, ADR-03 |
+| `HU-07 CA3 · responde 400` con 0 horas, cantidad 0, orden de entrada inexistente y cuerpo vacío (4 pruebas) | HTTP | HU-07 CA3 |
+| `HU-07 CA5 · no guarda: el presupuesto calculado no se puede consultar después` | HTTP | HU-07 CA5 |
+| `HU-07 CA4 · responde 201 con el presupuesto guardado, su id y su total`, `se puede consultar con GET /budgets/:id` y `el segundo presupuesto de la misma orden es la versión 2` (3 pruebas) | HTTP | HU-07 CA4 |
+| `HU-07 CA3 · responde 400 y no guarda nada si falta cualquier línea` | HTTP | HU-07 CA3 |
+| `HU-07 CA4 · responde 404 con el motivo si el presupuesto no existe` y `un id que no es un número responde 404, no 500` (2 pruebas) | HTTP | HU-07 CA4 |
 | `HU-09 CA1 · aprueba un presupuesto pendiente y conserva fecha, canal y persona` | Unitaria | HU-09 CA1 |
 | `HU-09 CA1 · permite aprobar a una persona autorizada de una empresa con flota` | Unitaria | HU-09 CA1, RN-19 |
 | `HU-09 CA1 · rechaza aprobar por una persona no autorizada en empresa con flota` | Unitaria | HU-09 CA1, RN-19 |
