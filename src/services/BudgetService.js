@@ -1,35 +1,88 @@
-<<<<<<< HEAD
-const { Budget } = require('../domain/Budget');
-const { LaborLine, PartLine } = require('../domain/BudgetLine');
 const { BusinessRuleError } = require('../domain/BusinessRuleError');
+const { Budget, BudgetStatus } = require('../domain/Budget');
+const { LaborLine, PartLine } = require('../domain/BudgetLine');
+
+const VALID_DECISIONS = new Set([BudgetStatus.APPROVED, BudgetStatus.REJECTED]);
+const VALID_CHANNELS = new Set(['WHATSAPP', 'LLAMADA', 'CORREO']);
+
+function validateDecisionPayload(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new BusinessRuleError(400, 'Faltan datos de la decisión o no son válidos');
+  }
+
+  const { decision, channel, person } = payload;
+  if (
+    !VALID_DECISIONS.has(decision)
+    || !VALID_CHANNELS.has(channel)
+    || typeof person !== 'string'
+    || person.trim().length === 0
+  ) {
+    throw new BusinessRuleError(400, 'Faltan datos de la decisión o no son válidos');
+  }
+
+  return { decision, channel, person: person.trim() };
+}
+
+function isAuthorizedForCustomer(customer, person) {
+  if (!customer || customer.type !== 'EMPRESA') {
+    return true;
+  }
+  const normalizedPerson = person.trim().toLowerCase();
+  return (
+    Array.isArray(customer.authorizedPeople)
+    && customer.authorizedPeople.some(
+      (authorized) => authorized.trim().toLowerCase() === normalizedPerson,
+    )
+  );
+}
+
+// CustomerRepository expone get(id); InMemoryRepository (usado en server.js por HU-03) expone findById(id).
+function findCustomer(customers, customerId) {
+  if (!customers) {
+    return null;
+  }
+  return typeof customers.get === 'function'
+    ? customers.get(customerId)
+    : customers.findById(Number(customerId));
+}
 
 function isAbsent(value) {
   return value === undefined || value === null;
 }
 
 /**
- * Caso de uso «Elaborar presupuesto» (pasos 3 a 6 del SRS, SDD 5.3 Gestión de
- * presupuestos). Valida la solicitud, construye el presupuesto con sus líneas y deja que
- * el dominio calcule el importe. Coordina los repositorios; no guarda datos por sí mismo.
+ * Casos de uso de presupuestos (SDD 5.3, Gestión de presupuestos):
+ *  - HU-XX · Elaborar presupuesto (pasos 3 a 6 del SRS): preview, create y get.
+ *  - HU-09 · Registrar aprobación o rechazo del presupuesto: registerDecision,
+ *    getBudget y getDiagnosticFee.
+ * Coordina los repositorios; no guarda datos por sí mismo.
  */
 class BudgetService {
   /**
    * @param {object} dependencies
-   * @param {import('../repositories/InMemoryRepository').InMemoryRepository} dependencies.entryOrders Órdenes de entrada.
-   * @param {import('../repositories/InMemoryRepository').InMemoryRepository} dependencies.parts Recambios del almacén.
+   * @param {import('../repositories/InMemoryRepository').InMemoryRepository} [dependencies.entryOrders]
+   *   Órdenes de entrada (HU-XX).
+   * @param {import('../repositories/InMemoryRepository').InMemoryRepository} [dependencies.parts]
+   *   Recambios del almacén (HU-XX).
    * @param {import('../repositories/BudgetRepository').BudgetRepository} dependencies.budgets Presupuestos.
-   * @param {{hourlyRate: number}} dependencies.parameters Parámetros de negocio (ADR-03):
-   *   se leen en cada cálculo, así que un cambio vale desde el siguiente presupuesto.
+   * @param {object} [dependencies.customers] Clientes (HU-09).
+   * @param {{hourlyRate: number, validityDays: number, diagnosticFee: number}} dependencies.parameters
+   *   Parámetros de negocio (ADR-03): se leen en cada uso, así que un cambio vale desde el
+   *   siguiente presupuesto.
+   * @param {{now: function(): Date}} [dependencies.clock] Reloj (HU-09).
    */
   constructor({
-    entryOrders, parts, budgets, parameters,
+    entryOrders, parts, budgets, customers, parameters, clock,
   }) {
     this.entryOrders = entryOrders;
     this.parts = parts;
     this.budgets = budgets;
+    this.customers = customers;
     this.parameters = parameters;
+    this.clock = clock;
   }
 
+  // ---------------------------------------------------------------- HU-XX
   /**
    * Calcula el importe con los datos introducidos (paso 5), sin guardar nada. Es lo que
    * el jefe de taller revisa antes de guardar.
@@ -86,73 +139,9 @@ class BudgetService {
    * @throws {BusinessRuleError} 404 si no existe.
    */
   get(id) {
-    const budget = this.budgets.findById(id);
-=======
-const { BusinessRuleError } = require('../domain/BusinessRuleError');
-const { BudgetStatus } = require('../domain/Budget');
-
-const VALID_DECISIONS = new Set([BudgetStatus.APPROVED, BudgetStatus.REJECTED]);
-const VALID_CHANNELS = new Set(['WHATSAPP', 'LLAMADA', 'CORREO']);
-
-function validateDecisionPayload(payload) {
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new BusinessRuleError(400, 'Faltan datos de la decisión o no son válidos');
+    return this.getBudget(id);
   }
 
-  const { decision, channel, person } = payload;
-  if (
-    !VALID_DECISIONS.has(decision)
-    || !VALID_CHANNELS.has(channel)
-    || typeof person !== 'string'
-    || person.trim().length === 0
-  ) {
-    throw new BusinessRuleError(400, 'Faltan datos de la decisión o no son válidos');
-  }
-
-  return { decision, channel, person: person.trim() };
-}
-
-function isAuthorizedForCustomer(customer, person) {
-  if (!customer || customer.type !== 'EMPRESA') {
-    return true;
-  }
-  const normalizedPerson = person.trim().toLowerCase();
-  return (
-    Array.isArray(customer.authorizedPeople)
-    && customer.authorizedPeople.some(
-      (authorized) => authorized.trim().toLowerCase() === normalizedPerson,
-    )
-  );
-}
-
-// CustomerRepository expone get(id); InMemoryRepository (usado en server.js por HU-03) expone findById(id).
-function findCustomer(customers, customerId) {
-  if (!customers) {
-    return null;
-  }
-  return typeof customers.get === 'function'
-    ? customers.get(customerId)
-    : customers.findById(Number(customerId));
-}
-
-class BudgetService {
-  constructor({ budgets, customers, parameters, clock }) {
-    this.budgets = budgets;
-    this.customers = customers;
-    this.parameters = parameters;
-    this.clock = clock;
-  }
-
-  getBudget(budgetId) {
-    const budget = this.budgets.get(budgetId);
->>>>>>> main
-    if (!budget) {
-      throw new BusinessRuleError(404, 'El presupuesto no existe');
-    }
-    return budget;
-  }
-
-<<<<<<< HEAD
   /**
    * Convierte un recambio de la solicitud en una línea. Si viene del almacén, lo que el
    * jefe de taller no escriba (descripción, precio) sale del catálogo.
@@ -171,10 +160,17 @@ class BudgetService {
       description, quantity: item.quantity, unitPrice, part: item.part ?? undefined,
     });
   }
-}
 
-module.exports = { BudgetService };
-=======
+  // ---------------------------------------------------------------- HU-09
+
+  getBudget(budgetId) {
+    const budget = this.budgets.get(budgetId);
+    if (!budget) {
+      throw new BusinessRuleError(404, 'El presupuesto no existe');
+    }
+    return budget;
+  }
+
   getDiagnosticFee(budgetId) {
     const budget = this.getBudget(budgetId);
     if (budget.status !== BudgetStatus.REJECTED) {
@@ -224,4 +220,3 @@ module.exports = { BudgetService };
 }
 
 module.exports = { BudgetService };
->>>>>>> main
